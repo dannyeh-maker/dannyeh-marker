@@ -4,6 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>偉哥的保單健檢工作室｜全家庭保單與理財健檢全景圖</title>
+  <meta name="description" content="專屬顧問葉俊偉打造的全家庭保單與理財健檢工具：心意探索、9大保障缺口診斷、調整前後補強模擬、家庭淨值與退休試算，一鍵產出A4報告與LINE摘要圖。" />
+  <meta name="theme-color" content="#16382b" />
+  <!-- LINE / Facebook / Open Graph 分享預覽卡片 -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://dannyeh-wealth.vercel.app/" />
+  <meta property="og:title" content="偉哥的保單健檢工作室｜全家庭保單與理財健檢" />
+  <meta property="og:description" content="3分鐘盤點全家庭9大核心保障缺口、資產淨值與退休準備，立即產出專屬A4報告與LINE健檢摘要圖｜顧問：葉俊偉" />
+  <meta property="og:image" content="https://dannyeh-wealth.vercel.app/og-cover.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -49,6 +60,9 @@
       <button type="button" class="btn btn-gold btn-full" id="sidebarPrintBtn">
         預覽 A4 健檢報表
       </button>
+      <button type="button" class="btn btn-hero-ghost btn-full" id="sidebarPngBtn" style="font-size:13px; padding:8px 12px;">
+        產生 LINE 摘要圖 (PNG)
+      </button>
     </div>
   </aside>
 
@@ -59,10 +73,11 @@
         <span class="eyebrow-tag">偉哥的保單健檢工作室｜專屬顧問：葉俊偉 · LINE：dannyeh0807</span>
         <div class="title-row">
           <h1>全家庭保單與理財健檢全景圖</h1>
-          <span class="version-pill">V2.0</span>
+          <span class="version-pill">V3.0</span>
         </div>
       </div>
       <div class="topbar-actions">
+        <button type="button" class="btn btn-outline" id="topPngBtn">LINE 摘要圖</button>
         <button type="button" class="btn btn-outline" id="topExportBtn">下載備份</button>
         <button type="button" class="btn btn-primary" id="topPrintBtn">列印／另存 PDF</button>
       </div>
@@ -206,12 +221,24 @@
               <input type="number" id="rule_medicalTarget" min="10" max="100" step="5" />
             </label>
             <label class="field">
+              <span>每人醫療日額建議（元／日）</span>
+              <input type="number" id="rule_medicalDailyTarget" min="1000" max="10000" step="500" />
+            </label>
+            <label class="field">
               <span>成人重大傷病年收倍數</span>
-              <input type="number" id="rule_ciIncomeMult" min="1" max="5" step="0.5" />
+              <input type="number" id="rule_ciIncomeMult" min="0.5" max="5" step="0.5" />
+            </label>
+            <label class="field">
+              <span>成人癌症一次金年收倍數</span>
+              <input type="number" id="rule_cancerIncomeMult" min="0.5" max="5" step="0.5" />
             </label>
             <label class="field">
               <span>成人意外險年收倍數</span>
               <input type="number" id="rule_accidentIncomeMult" min="1" max="10" step="1" />
+            </label>
+            <label class="field">
+              <span>每人意外實支實付建議（萬）</span>
+              <input type="number" id="rule_accidentMedTarget" min="1" max="30" step="1" />
             </label>
             <label class="field">
               <span>失能／長照一次金基準（萬）</span>
@@ -331,6 +358,65 @@
         <div id="quadrantGrid" class="quadrant-grid"></div>
       </div>
 
+      <!-- What-If 補強方案模擬器（調整前 vs 調整後） -->
+      <div class="sub-card whatif-card" style="margin-top:16px;">
+        <div class="panel-header" style="margin-bottom:8px;">
+          <div>
+            <h3>✨ 調整前 vs 調整後｜補強方案模擬器（What-If 試算）</h3>
+          </div>
+          <div class="header-actions" style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-gold btn-sm" id="autoFillWhatIfBtn">一鍵帶入缺口試算</button>
+            <button type="button" class="btn btn-outline btn-sm" id="clearWhatIfBtn">清空模擬</button>
+          </div>
+        </div>
+        <p class="panel-desc" style="margin-bottom:14px;">輸入預計補強的保障額度與預估新增年繳保費，立即對比「調整前 → 調整後」的健康分數、保費佔比與雷達圖變化。</p>
+
+        <div class="whatif-layout">
+          <div class="whatif-inputs">
+            <div class="form-grid-3">
+              <label class="field">
+                <span>新增壽險（萬）</span>
+                <input type="number" id="wi_life" min="0" step="50" />
+              </label>
+              <label class="field">
+                <span>新增醫療實支（萬）</span>
+                <input type="number" id="wi_medical" min="0" step="5" />
+              </label>
+              <label class="field">
+                <span>新增醫療日額（元／日）</span>
+                <input type="number" id="wi_medical_daily" min="0" step="500" />
+              </label>
+              <label class="field">
+                <span>新增重大傷病（萬）</span>
+                <input type="number" id="wi_ci" min="0" step="20" />
+              </label>
+              <label class="field">
+                <span>新增癌症一次金（萬）</span>
+                <input type="number" id="wi_cancer" min="0" step="20" />
+              </label>
+              <label class="field">
+                <span>新增意外險（萬）</span>
+                <input type="number" id="wi_accident" min="0" step="50" />
+              </label>
+              <label class="field">
+                <span>新增意外實支（萬）</span>
+                <input type="number" id="wi_accident_med" min="0" step="1" />
+              </label>
+              <label class="field">
+                <span>新增失能長照（萬）</span>
+                <input type="number" id="wi_disability" min="0" step="50" />
+              </label>
+              <label class="field">
+                <span>預估新增年保費（萬／年）</span>
+                <input type="number" id="wi_addedPremium" min="0" step="0.2" />
+              </label>
+            </div>
+          </div>
+
+          <div class="whatif-result" id="whatIfResultWrap"></div>
+        </div>
+      </div>
+
       <!-- 動態健檢結論卡片 -->
       <div class="sub-card advice-card">
         <h3>系統自動診斷與行動建議</h3>
@@ -436,6 +522,7 @@
         <div class="action-bar">
           <button type="button" class="btn btn-primary" id="openFullReportBtn">預覽完整專業報表（A4）</button>
           <button type="button" class="btn btn-gold" id="openBriefReportBtn">預覽客戶決策摘要（精簡版）</button>
+          <button type="button" class="btn btn-line" id="openPngCardBtn">下載 LINE 健檢摘要圖（PNG）</button>
           <button type="button" class="btn btn-outline" id="downloadJsonBtn">下載備份檔（JSON）</button>
           <label class="btn btn-outline file-btn">
             匯入備份檔（JSON）
@@ -443,11 +530,23 @@
           </label>
           <button type="button" class="btn btn-danger-ghost" id="resetDataBtn">重設為範例資料</button>
         </div>
+
+        <!-- 快速聯絡偉哥行動列 -->
+        <div class="contact-cta-bar">
+          <div>
+            <strong>需要葉俊偉顧問協助保單檢視或客製化補強方案？</strong>
+            <div style="font-size:12px; color:var(--muted);">偉哥的保單健檢工作室 · 一對一免費保單健檢諮詢</div>
+          </div>
+          <div class="contact-cta-actions">
+            <a class="btn btn-outline btn-sm" href="tel:0933399256">📞 撥打 0933-399-256</a>
+            <a class="btn btn-line btn-sm" href="https://line.me/ti/p/~dannyeh0807" target="_blank" rel="noopener noreferrer">💬 加偉哥 LINE 諮詢</a>
+          </div>
+        </div>
       </div>
     </section>
 
     <footer class="site-footer">
-      偉哥的保單健檢工作室 · 專屬顧問 葉俊偉 · 電話：0933-399-256 · LINE ID：dannyeh0807 · 資料僅存於本機瀏覽器
+      偉哥的保單健檢工作室 V3.0 · 專屬顧問 葉俊偉 · 電話：0933-399-256 · LINE ID：dannyeh0807 · 資料僅存於本機瀏覽器
     </footer>
   </main>
 
@@ -461,6 +560,24 @@
       </div>
     </div>
     <article class="report-sheet" id="reportSheet"></article>
+  </div>
+
+  <!-- LINE 直式 PNG 健檢摘要圖預覽視窗 -->
+  <div id="cardModal" class="card-modal" hidden>
+    <div class="card-modal-inner">
+      <div class="card-modal-head">
+        <strong>LINE 健檢摘要卡預覽（直式 PNG）</strong>
+        <button type="button" class="btn btn-outline btn-sm" id="closeCardModalBtn">關閉</button>
+      </div>
+      <p class="card-modal-tip">點下方按鈕可直接下載 PNG；使用手機瀏覽時，也可直接<strong>長按下方圖片儲存相簿</strong>並傳送至 LINE 聊天室。</p>
+      <div class="card-modal-preview">
+        <img id="pngCardPreviewImg" alt="LINE 保單健檢摘要卡" />
+      </div>
+      <div class="card-modal-actions">
+        <button type="button" class="btn btn-line" id="downloadPngBtn">下載高解析 PNG 圖檔</button>
+        <button type="button" class="btn btn-outline" id="closeCardModalBtn2">返回工作台</button>
+      </div>
+    </div>
   </div>
 
   <script src="engine.js"></script>

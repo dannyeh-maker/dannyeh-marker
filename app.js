@@ -1,9 +1,11 @@
 /* =========================================================
-   保單與理財健檢全景圖 V2.0｜互動控制、SVG 視覺化與雙版本 A4 報表
+   偉哥的保單健檢工作室 V3.0｜互動控制、SVG 圖表、What-If 模擬、
+   LINE 直式 PNG 摘要圖產生器與雙版本 A4 報表
    依賴：engine.js
    ========================================================= */
 
 let state = loadState();
+let latestPngDataUrl = "";
 
 function escapeHtml(str) {
   return String(str ?? "")
@@ -30,7 +32,7 @@ function saveState() {
 }
 
 // =========================================================
-// 手寫 Inline SVG 圖表（甜甜圈圖、單/雙層雷達圖、退休複利折線圖）
+// 手寫 Inline SVG 圖表（甜甜圈、單/雙層雷達、What-If 雷達、退休折線）
 // =========================================================
 function buildDonutSVG(slices, totalValue, centerLabel, centerValueText) {
   const size = 210;
@@ -100,11 +102,11 @@ function buildRadarSVG(radarItems, mode = "dual", displayWidth = 340) {
   let axisHtml = "";
   const currentPts = [];
   const intentPts = [];
+  const afterPts = [];
   let hasAnyIntent = false;
 
   radarItems.forEach((item, i) => {
     const outer = pointAt(i, 1);
-    // 依象限微調標籤對齊方式，確保滿分 5.0 的頂點圓點與文字保留舒適間距
     let anchor = "middle";
     let labelRatio = 1.26;
     if (i === 1) { anchor = "start"; labelRatio = 1.16; }
@@ -113,7 +115,7 @@ function buildRadarSVG(radarItems, mode = "dual", displayWidth = 340) {
     const labelPos = pointAt(i, labelRatio);
 
     axisHtml += `<line x1="${cx}" y1="${cy}" x2="${outer.x.toFixed(1)}" y2="${outer.y.toFixed(1)}" stroke="#e4dccb" stroke-width="1" />`;
-    axisHtml += `<text x="${labelPos.x.toFixed(1)}" y="${(labelPos.y + 4).toFixed(1)}" text-anchor="${anchor}" font-size="13" font-weight="600" fill="#1d3348">${escapeHtml(item.label)}</text>`;
+    axisHtml += `<text x="${labelPos.x.toFixed(1)}" y="${(labelPos.y + 4).toFixed(1)}" text-anchor="${anchor}" font-size="13" font-weight="600" fill="#1a2f26">${escapeHtml(item.label)}</text>`;
 
     currentPts.push(pointAt(i, Math.max(0.08, (item.currentScore || 0) / 5)));
     if (item.intentScore !== null && item.intentScore !== undefined) {
@@ -122,32 +124,44 @@ function buildRadarSVG(radarItems, mode = "dual", displayWidth = 340) {
     } else {
       intentPts.push(pointAt(i, 0.08));
     }
+    afterPts.push(pointAt(i, Math.max(0.08, (item.afterScore ?? item.currentScore ?? 0) / 5)));
   });
 
   let layersHtml = "";
 
-  // 客戶心意層（琥珀橘虛線）
-  if ((mode === "intent" || mode === "dual") && hasAnyIntent) {
-    const ptsStr = intentPts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-    const dots = intentPts
-      .map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.6" fill="#d68a32" stroke="#fff" stroke-width="1.3" />`)
+  if (mode === "whatif") {
+    // 調整前（灰虛線）vs 調整後（森林深綠實線）
+    const beforeStr = currentPts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+    const afterStr = afterPts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+    const afterDots = afterPts
+      .map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.0" fill="#16382b" stroke="#fff" stroke-width="1.4" />`)
       .join("");
     layersHtml += `
-      <polygon points="${ptsStr}" fill="rgba(214, 138, 50, 0.16)" stroke="#d68a32" stroke-width="2" stroke-dasharray="5 3" />
-      ${dots}
+      <polygon points="${beforeStr}" fill="rgba(127, 145, 136, 0.14)" stroke="#7f9188" stroke-width="1.8" stroke-dasharray="5 3" />
+      <polygon points="${afterStr}" fill="rgba(31, 106, 75, 0.22)" stroke="#16382b" stroke-width="2.4" />
+      ${afterDots}
     `;
-  }
-
-  // 目前現況層（森林深綠實線）
-  if (mode === "dual") {
-    const ptsStr = currentPts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-    const dots = currentPts
-      .map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.2" fill="#16382b" stroke="#fff" stroke-width="1.5" />`)
-      .join("");
-    layersHtml += `
-      <polygon points="${ptsStr}" fill="rgba(22, 56, 43, 0.2)" stroke="#16382b" stroke-width="2.2" />
-      ${dots}
-    `;
+  } else {
+    if ((mode === "intent" || mode === "dual") && hasAnyIntent) {
+      const ptsStr = intentPts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+      const dots = intentPts
+        .map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.6" fill="#d68a32" stroke="#fff" stroke-width="1.3" />`)
+        .join("");
+      layersHtml += `
+        <polygon points="${ptsStr}" fill="rgba(214, 138, 50, 0.16)" stroke="#d68a32" stroke-width="2" stroke-dasharray="5 3" />
+        ${dots}
+      `;
+    }
+    if (mode === "dual") {
+      const ptsStr = currentPts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+      const dots = currentPts
+        .map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.2" fill="#16382b" stroke="#fff" stroke-width="1.5" />`)
+        .join("");
+      layersHtml += `
+        <polygon points="${ptsStr}" fill="rgba(22, 56, 43, 0.2)" stroke="#16382b" stroke-width="2.2" />
+        ${dots}
+      `;
+    }
   }
 
   return `
@@ -170,25 +184,19 @@ function buildRetirementCurveSVG(ret, displayWidth = 440) {
   const plotH = vbH - padT - padB;
 
   const curve = ret.curve || [];
-  const maxVal = Math.max(
-    ret.totalRetireNeed || 100,
-    ...curve.map((c) => c.withSip),
-    100
-  ) * 1.1;
+  const maxVal = Math.max(ret.totalRetireNeed || 100, ...curve.map((c) => c.withSip), 100) * 1.1;
 
   const xOf = (idx) => padL + (curve.length > 1 ? (idx / (curve.length - 1)) * plotW : 0);
   const yOf = (val) => padT + plotH - (val / maxVal) * plotH;
 
-  // 水平參考線（3 條）
   let gridHtml = "";
   [0, 0.5, 1].forEach((ratio) => {
     const val = maxVal * ratio;
     const y = yOf(val);
     gridHtml += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${vbW - padR}" y2="${y.toFixed(1)}" stroke="#ece6d8" stroke-width="1" />`;
-    gridHtml += `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="#536477">${fmtWan(val)}萬</text>`;
+    gridHtml += `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="#4e6359">${fmtWan(val)}萬</text>`;
   });
 
-  // 目標線
   const targetY = yOf(ret.totalRetireNeed);
   const targetLine = `
     <line x1="${padL}" y1="${targetY.toFixed(1)}" x2="${vbW - padR}" y2="${targetY.toFixed(1)}" stroke="#b44646" stroke-width="1.3" stroke-dasharray="4 3" />
@@ -201,11 +209,10 @@ function buildRetirementCurveSVG(ret, displayWidth = 440) {
     ? `${withSipPath} L${xOf(curve.length - 1).toFixed(1)},${(padT + plotH).toFixed(1)} L${padL},${(padT + plotH).toFixed(1)} Z`
     : "";
 
-  // X 軸標籤（起點、中點、終點年齡）
   const midIdx = Math.floor((curve.length - 1) / 2);
   const xTicks = [0, midIdx, curve.length - 1]
     .filter((v, i, arr) => curve[v] && arr.indexOf(v) === i)
-    .map((idx) => `<text x="${xOf(idx).toFixed(1)}" y="${vbH - 10}" text-anchor="middle" font-size="11" fill="#536477">${curve[idx].age} 歲</text>`)
+    .map((idx) => `<text x="${xOf(idx).toFixed(1)}" y="${vbH - 10}" text-anchor="middle" font-size="11" fill="#4e6359">${curve[idx].age} 歲</text>`)
     .join("");
 
   return `
@@ -232,6 +239,11 @@ function hydrateStaticInputs() {
 
   Object.entries(state.rules).forEach(([k, v]) => {
     const el = document.getElementById(`rule_${k}`);
+    if (el) el.value = v;
+  });
+
+  Object.entries(state.whatIf).forEach(([k, v]) => {
+    const el = document.getElementById(`wi_${k}`);
     if (el) el.value = v;
   });
 
@@ -373,7 +385,6 @@ function renderNetWorthLists() {
 }
 
 function renderMemberTabs() {
-  // 保單篩選膠囊
   const polFilter = state.ui.policyFilterMember || "all";
   const polTabs = [
     `<button type="button" class="pill-tab ${polFilter === "all" ? "active" : ""}" data-policy-filter="all">全部成員（${state.policies.length} 張）</button>`,
@@ -384,7 +395,6 @@ function renderMemberTabs() {
   ];
   document.getElementById("policyFilterTabs").innerHTML = polTabs.join("");
 
-  // 缺口與雷達健檢對象膠囊
   const anaTarget = state.ui.analysisTargetMember || "all";
   const anaTabs = [
     `<button type="button" class="pill-tab ${anaTarget === "all" ? "active" : ""}" data-analysis-target="all">全家庭彙總</button>`,
@@ -419,6 +429,8 @@ function renderPolicyList() {
         .map(([k, meta]) => `<option value="${k}" ${pol.category === k ? "selected" : ""}>${meta.label}</option>`)
         .join("");
 
+      const catMeta = POLICY_CATEGORIES[pol.category] || POLICY_CATEGORIES.life;
+
       return `
         <div class="policy-card" data-id="${escapeHtml(pol.id)}">
           <div class="policy-card-head">
@@ -432,7 +444,7 @@ function renderPolicyList() {
             </label>
             <label class="field">
               <span>保單名稱</span>
-              <input type="text" data-field="name" value="${escapeHtml(pol.name)}" placeholder="例如：終身壽險" />
+              <input type="text" data-field="name" value="${escapeHtml(pol.name)}" placeholder="例如：重大傷病附約" />
             </label>
             <label class="field">
               <span>保險公司</span>
@@ -443,8 +455,8 @@ function renderPolicyList() {
               <select data-field="category">${catOpts}</select>
             </label>
             <label class="field">
-              <span>主要保額（萬）</span>
-              <input type="number" min="0" step="5" data-field="coverage" value="${num(pol.coverage)}" />
+              <span data-cov-label>${catMeta.covLabel}</span>
+              <input type="number" min="0" step="${catMeta.step}" data-field="coverage" value="${num(pol.coverage)}" />
             </label>
             <label class="field">
               <span>年繳保費（萬／年）</span>
@@ -458,12 +470,12 @@ function renderPolicyList() {
 }
 
 // =========================================================
-// 所有計算指標、SVG 圖表與文字診斷即時更新
+// 所有計算指標、SVG 圖表與 What-If 對比即時更新
 // =========================================================
 function renderComputed() {
   const m = computeAll(state);
 
-  // 1. 區塊 00 頂部 KPI
+  // 1. 頂部 KPI
   document.getElementById("kpiIncome").textContent = `${fmtWan(m.totalFamilyIncome)} 萬`;
   document.getElementById("kpiIncomeNote").textContent = `共 ${state.members.length} 位成員 · 年支出 ${fmtWan(m.annualExp)} 萬`;
 
@@ -490,7 +502,7 @@ function renderComputed() {
     : "現有儲備已達標";
   retNote.className = `stat-note ${m.retirement.fundedPct >= 70 ? "is-good" : m.retirement.fundedPct >= 35 ? "is-warn" : "is-bad"}`;
 
-  // 2. 區塊 01 心意問卷分數與預覽雷達
+  // 2. 心意問卷分數與預覽雷達
   document.getElementById("intentProgressPill").textContent =
     `已作答 ${m.intentResult.answeredCount} ／ ${m.intentResult.totalQuestions} 題`;
 
@@ -517,7 +529,7 @@ function renderComputed() {
     })
     .join("");
 
-  // 3. 區塊 02 成員卡片小計 & 家庭基準
+  // 3. 成員卡片摘要與家庭基準
   m.memberAnalyses.forEach((ma) => {
     const el = document.getElementById(`memberSummary_${ma.member.id}`);
     if (el) {
@@ -544,7 +556,7 @@ function renderComputed() {
     </div>
   `;
 
-  // 4. 區塊 03 家庭資產負債 KPI 與甜甜圈圖
+  // 4. 家庭資產負債
   document.getElementById("netWorthStrip").innerHTML = `
     <div class="bench-item">
       <div class="bench-label">家庭總資產</div>
@@ -558,7 +570,7 @@ function renderComputed() {
     </div>
     <div class="bench-item">
       <div class="bench-label">家庭淨資產（資產－負債）</div>
-      <div class="bench-val" style="color:${m.netWorth.netWorth >= 0 ? "#267356" : "#b44646"}">${fmtWan(m.netWorth.netWorth)} 萬</div>
+      <div class="bench-val" style="color:${m.netWorth.netWorth >= 0 ? "#1f6a4b" : "#b44646"}">${fmtWan(m.netWorth.netWorth)} 萬</div>
       <div class="bench-sub">${m.netWorth.netWorth >= 0 ? "淨值為正，資產結構穩健" : "負債大於資產，需注意槓桿風險"}</div>
     </div>
   `;
@@ -569,10 +581,7 @@ function renderComputed() {
     value: m.netWorth.byAssetCategory[k] || 0
   }));
   document.getElementById("assetDonutWrap").innerHTML = buildDonutSVG(
-    assetSlices,
-    m.netWorth.totalAssets,
-    "家庭總資產",
-    `${fmtWan(m.netWorth.totalAssets)} 萬`
+    assetSlices, m.netWorth.totalAssets, "家庭總資產", `${fmtWan(m.netWorth.totalAssets)} 萬`
   );
   document.getElementById("assetLegend").innerHTML = assetSlices
     .map((s) => {
@@ -580,13 +589,13 @@ function renderComputed() {
       return `
         <div class="legend-row">
           <div class="legend-left"><span class="swatch" style="background:${s.color}"></span><span>${s.label}</span></div>
-          <div><strong>${fmtWan(s.value)} 萬</strong> <small style="color:#536477">(${pct}%)</small></div>
+          <div><strong>${fmtWan(s.value)} 萬</strong> <small style="color:#4e6359">(${pct}%)</small></div>
         </div>
       `;
     })
     .join("");
 
-  // 5. 區塊 04 保單甜甜圈圖（依篩選對象連動）
+  // 5. 保單保費結構甜甜圈圖（支援 9 大類別＋正確單位顯示）
   const filterId = state.ui.policyFilterMember || "all";
   const filteredMember = m.memberAnalyses.find((ma) => ma.member.id === filterId);
   const donutByCat = filteredMember ? filteredMember.byCategory : m.familyByCategory;
@@ -604,10 +613,7 @@ function renderComputed() {
   }));
 
   document.getElementById("donutChartWrap").innerHTML = buildDonutSVG(
-    premSlices,
-    donutTotal,
-    "年繳總保費",
-    `${fmtWan(donutTotal, 1)} 萬`
+    premSlices, donutTotal, "年繳總保費", `${fmtWan(donutTotal, 1)} 萬`
   );
   document.getElementById("donutLegend").innerHTML = premSlices
     .map((s) => {
@@ -615,14 +621,14 @@ function renderComputed() {
       return `
         <div class="legend-row">
           <div class="legend-left"><span class="swatch" style="background:${s.color}"></span><span>${s.label}</span></div>
-          <div><strong>${fmtWan(s.value, 1)} 萬</strong> <small style="color:#536477">(${pct}% · 保額 ${fmtWan(s.coverage)} 萬)</small></div>
+          <div><strong>${fmtWan(s.value, 1)} 萬</strong> <small style="color:#4e6359">(${pct}% · ${fmtCoverageValue(s.coverage, s.key)})</small></div>
         </div>
       `;
     })
     .join("");
 
-  // 6. 區塊 05 雙層雷達圖、長條圖、四象限與自動建議
-  document.getElementById("radarChartWrap").innerHTML = buildRadarSVG(m.radar, "dual", 330);
+  // 6. 雙層雷達圖、8 大核心保障長條對照、四象限
+  document.getElementById("radarChartWrap").innerHTML = buildRadarSVG(m.radar, "dual", 340);
   document.getElementById("radarScoresList").innerHTML = m.radar
     .map((r) => `
       <div>
@@ -640,37 +646,36 @@ function renderComputed() {
     `)
     .join("");
 
-  document.getElementById("gapPanelTitle").textContent = `${m.activeLabel}｜五大核心保障對照（萬元）`;
+  document.getElementById("gapPanelTitle").textContent = `${m.activeLabel}｜8 大核心保障對照`;
   document.getElementById("gapBarsList").innerHTML = m.activeGaps
     .map((g) => {
       const maxVal = Math.max(g.actual, g.target, 1);
       const actualPct = (g.actual / maxVal) * 100;
       const targetPct = (g.target / maxVal) * 100;
       const pillClass = g.status === "good" ? "pill-good" : g.status === "warn" ? "pill-warn" : "pill-bad";
-      const badgeLabel = g.shortfall > 0 ? `${g.statusText} · 缺 ${fmtWan(g.shortfall)} 萬` : g.statusText;
+      const badgeLabel = g.shortfall > 0 ? `${g.statusText} · 缺 ${fmtCoverageValue(g.shortfall, g.key)}` : g.statusText;
       return `
         <div class="gap-item">
           <div class="gap-head">
             <span class="gap-title">${escapeHtml(g.title)}</span>
             <span class="pill ${pillClass}">${badgeLabel}</span>
           </div>
-          <div style="font-size:11px; color:#536477; margin-bottom:4px;">${escapeHtml(g.note)}</div>
+          <div style="font-size:11px; color:#4e6359; margin-bottom:4px;">${escapeHtml(g.note)}</div>
           <div class="dual-bar-row">
-            <span>現有保額</span>
+            <span>現有額度</span>
             <div class="dual-track"><div class="dual-fill-navy" style="width:${actualPct.toFixed(1)}%"></div></div>
-            <span class="dual-num">${fmtWan(g.actual)} 萬</span>
+            <span class="dual-num">${fmtCoverageValue(g.actual, g.key)}</span>
           </div>
           <div class="dual-bar-row">
             <span>建議額度</span>
             <div class="dual-track"><div class="dual-fill-gold" style="width:${targetPct.toFixed(1)}%"></div></div>
-            <span class="dual-num">${fmtWan(g.target)} 萬</span>
+            <span class="dual-num">${fmtCoverageValue(g.target, g.key)}</span>
           </div>
         </div>
       `;
     })
     .join("");
 
-  // 四象限渲染
   const qDefs = [
     { key: "priority", cls: "q-priority", title: "優先規劃（高重視 × 保障不足）", sub: "客戶很在意且目前有缺口，建議列為第一階段行動" },
     { key: "warn",     cls: "q-warn",     title: "風險提醒（低重視 × 保障不足）", sub: "客戶暫未察覺但存在實質風險，顧問應主動說明" },
@@ -693,6 +698,40 @@ function renderComputed() {
     })
     .join("");
 
+  // 7. What-If 調整前 vs 調整後模擬結果
+  const wi = m.whatIfResult;
+  const diffBadge = wi.scoreDiff > 0
+    ? `<span class="whatif-diff-badge">+${wi.scoreDiff} 分提升</span>`
+    : `<span class="whatif-diff-badge neutral">${wi.active ? "分數持平" : "尚未輸入模擬"}</span>`;
+  const gapDiffText = wi.beforeGapCount - wi.afterGapCount > 0
+    ? `減少 ${wi.beforeGapCount - wi.afterGapCount} 項缺口`
+    : (wi.active ? "持續補強中" : "點左上角一鍵帶入");
+
+  document.getElementById("whatIfResultWrap").innerHTML = `
+    <div class="whatif-kpi-grid">
+      <div class="whatif-kpi">
+        <small>綜合保障評分</small>
+        <strong>${wi.beforeScore} → ${wi.afterScore}</strong>
+        ${diffBadge}
+      </div>
+      <div class="whatif-kpi">
+        <small>保費佔年收比</small>
+        <strong>${wi.beforePremiumRatio.toFixed(1)}% → ${wi.afterPremiumRatio.toFixed(1)}%</strong>
+        <span class="whatif-diff-badge neutral">+${fmtWan(wi.addedPremium, 1)} 萬／年</span>
+      </div>
+      <div class="whatif-kpi">
+        <small>待補強項目</small>
+        <strong>${wi.beforeGapCount} 項 → ${wi.afterGapCount} 項</strong>
+        <span class="whatif-diff-badge ${wi.beforeGapCount > wi.afterGapCount ? "" : "neutral"}">${gapDiffText}</span>
+      </div>
+    </div>
+    <div class="bar-legend" style="justify-content:center; margin-bottom:2px;">
+      <span><i class="dot" style="background:#7f9188"></i>調整前（灰虛線）</span>
+      <span><i class="dot dot-navy"></i>調整後（深綠實線）</span>
+    </div>
+    <div class="chart-wrap">${buildRadarSVG(wi.simRadar, "whatif", 300)}</div>
+  `;
+
   document.getElementById("autoAdviceList").innerHTML = m.advices
     .map((a) => `
       <div class="advice-item ${a.level}">
@@ -702,7 +741,7 @@ function renderComputed() {
     `)
     .join("");
 
-  // 7. 區塊 06 退休試算圖表與指標
+  // 8. 退休試算
   const ret = m.retirement;
   document.getElementById("retireChartWrap").innerHTML = buildRetirementCurveSVG(ret, 440);
   document.getElementById("retireStatsGrid").innerHTML = `
@@ -726,7 +765,291 @@ function renderComputed() {
 }
 
 // =========================================================
-// 雙版本 A4 報表產生器（full 完整專業版 / brief 客戶決策摘要）
+// 一鍵生成 LINE 直式 PNG 健檢摘要圖（純前端 Canvas，零外部套件）
+// =========================================================
+function roundRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 2) {
+  let line = "";
+  let linesDrawn = 0;
+  for (let i = 0; i < text.length; i++) {
+    const testLine = line + text[i];
+    if (ctx.measureText(testLine).width > maxWidth && line.length > 0) {
+      linesDrawn += 1;
+      if (linesDrawn >= maxLines) {
+        ctx.fillText(line.slice(0, -1) + "…", x, y);
+        return y + lineHeight;
+      }
+      ctx.fillText(line, x, y);
+      line = text[i];
+      y += lineHeight;
+    } else {
+      line = testLine;
+    }
+  }
+  if (line) {
+    ctx.fillText(line, x, y);
+    y += lineHeight;
+  }
+  return y;
+}
+
+function openLinePngModal() {
+  const m = computeAll(state);
+  const a = state.advisor;
+  const W = 900;
+  const H = 1520;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  const font = '"Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif';
+
+  // 背景暖米白
+  ctx.fillStyle = "#f5f4ef";
+  ctx.fillRect(0, 0, W, H);
+
+  // 頂部森林深綠橫幅
+  const grad = ctx.createLinearGradient(0, 0, W, 240);
+  grad.addColorStop(0, "#16382b");
+  grad.addColorStop(1, "#235340");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, 238);
+
+  // 左上角「偉哥」暖金印章
+  const goldGrad = ctx.createLinearGradient(54, 48, 140, 134);
+  goldGrad.addColorStop(0, "#c8a35d");
+  goldGrad.addColorStop(1, "#947335");
+  ctx.fillStyle = goldGrad;
+  roundRectPath(ctx, 54, 48, 86, 86, 18);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `700 28px ${font}`;
+  ctx.textAlign = "center";
+  ctx.fillText("偉哥", 97, 102);
+
+  // 橫幅標題文字
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#dfcca0";
+  ctx.font = `600 22px ${font}`;
+  ctx.fillText("偉哥的保單健檢工作室 · 專屬健檢摘要卡", 162, 78);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `700 40px ${font}`;
+  ctx.fillText(`${state.familyMeta.familyName || "客戶"}｜財務保障體檢`, 162, 130);
+
+  ctx.fillStyle = "rgba(255,255,255,0.82)";
+  ctx.font = `500 22px ${font}`;
+  ctx.fillText(`檢視對象：${m.activeLabel}　｜　日期：${a.reportDate || getTodayISO()}`, 54, 198);
+
+  // 分數主卡
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#e3dfd0";
+  ctx.lineWidth = 2;
+  roundRectPath(ctx, 44, 266, W - 88, 186, 22);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#4e6359";
+  ctx.font = `600 24px ${font}`;
+  ctx.fillText("綜合保障健康評分", 80, 322);
+
+  ctx.fillStyle = "#16382b";
+  ctx.font = `800 72px ${font}`;
+  ctx.fillText(`${m.healthScore}`, 80, 404);
+  ctx.fillStyle = "#7f9188";
+  ctx.font = `600 28px ${font}`;
+  ctx.fillText("/ 100 分", 190, 400);
+
+  // 右側顯示待補項目或 What-If 模擬成果
+  const wi = m.whatIfResult;
+  if (wi.active && wi.scoreDiff > 0) {
+    ctx.fillStyle = "#eaf6f0";
+    roundRectPath(ctx, 430, 300, 390, 118, 16);
+    ctx.fill();
+    ctx.fillStyle = "#1f6a4b";
+    ctx.font = `700 24px ${font}`;
+    ctx.fillText("✨ 模擬補強方案效果", 458, 344);
+    ctx.font = `800 34px ${font}`;
+    ctx.fillText(`提升至 ${wi.afterScore} 分（+${wi.scoreDiff} 分）`, 458, 394);
+  } else {
+    ctx.fillStyle = m.gapCount === 0 ? "#eaf6f0" : "#fff9ed";
+    roundRectPath(ctx, 430, 300, 390, 118, 16);
+    ctx.fill();
+    ctx.fillStyle = m.gapCount === 0 ? "#1f6a4b" : "#996a1f";
+    ctx.font = `700 24px ${font}`;
+    ctx.fillText("8 大核心保障診斷", 458, 344);
+    ctx.font = `800 32px ${font}`;
+    ctx.fillText(m.gapCount === 0 ? "全數已達建議基準" : `發現 ${m.gapCount} 項待補強缺口`, 458, 394);
+  }
+
+  // 4 格核心 KPI
+  const kpis = [
+    { label: "家庭總年收", value: `${fmtWan(m.totalFamilyIncome)} 萬` },
+    { label: "年繳保費佔比", value: `${fmtWan(m.totalFamilyPremium, 1)} 萬 (${m.premiumRatio.toFixed(1)}%)` },
+    { label: "家庭淨資產", value: `${fmtWan(m.netWorth.netWorth)} 萬` },
+    { label: "退休準備進度", value: `${m.retirement.fundedPct.toFixed(0)}% (月補 ${fmtWan(m.retirement.monthlySIP, 1)} 萬)` }
+  ];
+  kpis.forEach((k, idx) => {
+    const col = idx % 2;
+    const row = Math.floor(idx / 2);
+    const x = 44 + col * 416;
+    const y = 476 + row * 110;
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#e3dfd0";
+    ctx.lineWidth = 2;
+    roundRectPath(ctx, x, y, 396, 94, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#4e6359";
+    ctx.font = `600 20px ${font}`;
+    ctx.fillText(k.label, x + 24, y + 36);
+    ctx.fillStyle = "#16382b";
+    ctx.font = `700 27px ${font}`;
+    ctx.fillText(k.value, x + 24, y + 74);
+  });
+
+  // 中段：五維度雙層雷達圖卡片
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#e3dfd0";
+  roundRectPath(ctx, 44, 712, W - 88, 360, 22);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#16382b";
+  ctx.font = `700 26px ${font}`;
+  ctx.fillText("五維度保障雷達（深綠：現況 ／ 橘虛線：心意）", 76, 758);
+
+  const rcx = W / 2;
+  const rcy = 918;
+  const rMax = 112;
+  const ptAt = (idx, ratio) => {
+    const ang = -Math.PI / 2 + (idx * 2 * Math.PI) / 5;
+    return { x: rcx + rMax * ratio * Math.cos(ang), y: rcy + rMax * ratio * Math.sin(ang) };
+  };
+
+  // 網格
+  for (let ring = 1; ring <= 5; ring++) {
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const pt = ptAt(i, ring / 5);
+      if (i === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = "#e4dccb";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  // 軸線與標籤
+  m.radar.forEach((item, i) => {
+    const outer = ptAt(i, 1);
+    ctx.beginPath();
+    ctx.moveTo(rcx, rcy);
+    ctx.lineTo(outer.x, outer.y);
+    ctx.strokeStyle = "#e4dccb";
+    ctx.stroke();
+
+    let align = "center";
+    let lr = 1.24;
+    if (i === 1) { align = "left"; lr = 1.15; }
+    else if (i === 4) { align = "right"; lr = 1.15; }
+    const lp = ptAt(i, lr);
+    ctx.textAlign = align;
+    ctx.fillStyle = "#1a2f26";
+    ctx.font = `700 22px ${font}`;
+    ctx.fillText(`${item.label} ${item.currentScore.toFixed(1)}`, lp.x, lp.y + 8);
+  });
+
+  // 心意多邊形
+  ctx.save();
+  ctx.beginPath();
+  m.radar.forEach((item, i) => {
+    const pt = ptAt(i, Math.max(0.1, (item.intentScore ?? 0) / 5));
+    if (i === 0) ctx.moveTo(pt.x, pt.y);
+    else ctx.lineTo(pt.x, pt.y);
+  });
+  ctx.closePath();
+  ctx.fillStyle = "rgba(214, 138, 50, 0.16)";
+  ctx.fill();
+  ctx.setLineDash([8, 5]);
+  ctx.strokeStyle = "#d68a32";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.restore();
+
+  // 現況多邊形
+  ctx.beginPath();
+  m.radar.forEach((item, i) => {
+    const pt = ptAt(i, Math.max(0.1, item.currentScore / 5));
+    if (i === 0) ctx.moveTo(pt.x, pt.y);
+    else ctx.lineTo(pt.x, pt.y);
+  });
+  ctx.closePath();
+  ctx.fillStyle = "rgba(22, 56, 43, 0.22)";
+  ctx.fill();
+  ctx.strokeStyle = "#16382b";
+  ctx.lineWidth = 3.5;
+  ctx.stroke();
+
+  // 重點優先建議（取前 3 條）
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#e3dfd0";
+  ctx.lineWidth = 2;
+  roundRectPath(ctx, 44, 1094, W - 88, 248, 22);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#16382b";
+  ctx.font = `700 26px ${font}`;
+  ctx.fillText("健檢重點提醒", 76, 1140);
+
+  const topAdvices = m.advices.slice(0, 3);
+  let curY = 1184;
+  topAdvices.forEach((adv, idx) => {
+    ctx.fillStyle = adv.level === "bad" ? "#b44646" : adv.level === "warn" ? "#996a1f" : "#1f6a4b";
+    ctx.font = `700 21px ${font}`;
+    curY = drawWrappedText(ctx, `${idx + 1}. ${adv.title}`, 76, curY, W - 152, 28, 1);
+    ctx.fillStyle = "#4e6359";
+    ctx.font = `500 18px ${font}`;
+    curY = drawWrappedText(ctx, adv.text, 98, curY, W - 174, 24, 1) + 8;
+  });
+
+  // 底部偉哥聯絡名片條
+  ctx.fillStyle = "#16382b";
+  roundRectPath(ctx, 44, 1366, W - 88, 114, 20);
+  ctx.fill();
+  ctx.fillStyle = "#dfcca0";
+  ctx.font = `700 24px ${font}`;
+  ctx.fillText(`偉哥的保單健檢工作室 ｜ 專屬顧問：${a.advisorName || "葉俊偉"}`, 76, 1412);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `600 22px ${font}`;
+  ctx.fillText(a.advisorContact || "電話：0933-399-256 ｜ LINE ID：dannyeh0807", 76, 1454);
+
+  latestPngDataUrl = canvas.toDataURL("image/png");
+  document.getElementById("pngCardPreviewImg").src = latestPngDataUrl;
+  document.getElementById("cardModal").hidden = false;
+  document.body.style.overflow = "hidden";
+}
+
+function closeLinePngModal() {
+  document.getElementById("cardModal").hidden = true;
+  document.body.style.overflow = "";
+}
+
+// =========================================================
+// 雙版本 A4 報表產生器
 // =========================================================
 function openReportPreview(mode = "full") {
   const m = computeAll(state);
@@ -737,27 +1060,31 @@ function openReportPreview(mode = "full") {
     : "A4 客戶決策精簡摘要預覽";
 
   const memberSummaryRows = m.memberAnalyses
-    .map((ma) => `
-      <tr>
-        <td><strong>${escapeHtml(ma.member.name)}</strong><br><small>${MEMBER_ROLES[ma.member.role] || ""}</small></td>
-        <td>${num(ma.member.age)} 歲</td>
-        <td>${fmtWan(ma.member.annualIncome)} 萬</td>
-        <td>${fmtWan(ma.memberPremium, 1)} 萬</td>
-        <td>${fmtWan(ma.gaps[0].actual)} / ${fmtWan(ma.gaps[0].target)}</td>
-        <td>${fmtWan(ma.gaps[1].actual)} / ${fmtWan(ma.gaps[1].target)}</td>
-        <td>${fmtWan(ma.gaps[2].actual)} / ${fmtWan(ma.gaps[2].target)}</td>
-        <td>${fmtWan(ma.gaps[4].actual)} / ${fmtWan(ma.gaps[4].target)}</td>
-      </tr>
-    `)
+    .map((ma) => {
+      const g = {};
+      ma.gaps.forEach((item) => { g[item.key] = item; });
+      return `
+        <tr>
+          <td><strong>${escapeHtml(ma.member.name)}</strong><br><small>${MEMBER_ROLES[ma.member.role] || ""}</small></td>
+          <td>${num(ma.member.age)} 歲</td>
+          <td>${fmtWan(ma.memberPremium, 1)} 萬</td>
+          <td>${fmtWan(g.life.actual)} / ${fmtWan(g.life.target)}萬</td>
+          <td>${fmtWan(g.medical.actual)}萬 · ${fmtWan(g.medical_daily.actual)}元/日</td>
+          <td>重疾 ${fmtWan(g.ci.actual)} · 癌 ${fmtWan(g.cancer.actual)}萬</td>
+          <td>意外 ${fmtWan(g.accident.actual)} · 實支 ${fmtWan(g.accident_med.actual)}萬</td>
+          <td>${fmtWan(g.disability.actual)} / ${fmtWan(g.disability.target)}萬</td>
+        </tr>
+      `;
+    })
     .join("");
 
   const gapRows = m.activeGaps
     .map((g) => `
       <tr>
         <td>${escapeHtml(g.title)}</td>
-        <td>${fmtWan(g.actual)} 萬</td>
-        <td>${fmtWan(g.target)} 萬</td>
-        <td>${g.shortfall > 0 ? `缺 ${fmtWan(g.shortfall)} 萬` : "已達標"}</td>
+        <td>${fmtCoverageValue(g.actual, g.key)}</td>
+        <td>${fmtCoverageValue(g.target, g.key)}</td>
+        <td>${g.shortfall > 0 ? `缺 ${fmtCoverageValue(g.shortfall, g.key)}` : "已達標"}</td>
         <td>${g.statusText}</td>
       </tr>
     `)
@@ -773,7 +1100,7 @@ function openReportPreview(mode = "full") {
               <td>${escapeHtml(pol.name || "未命名")}</td>
               <td>${escapeHtml(pol.company || "-")}</td>
               <td>${POLICY_CATEGORIES[pol.category]?.label || pol.category}</td>
-              <td>${fmtWan(pol.coverage)} 萬</td>
+              <td>${fmtCoverageValue(pol.coverage, pol.category)}</td>
               <td>${fmtWan(pol.premium, 1)} 萬</td>
             </tr>
           `;
@@ -788,16 +1115,34 @@ function openReportPreview(mode = "full") {
     ? m.quadrants.warn.map((x) => x.label).join("、")
     : "無";
 
-  const fullExtraSections = isFull
+  const wi = m.whatIfResult;
+  const whatIfReportSection = wi.active
     ? `
       <div class="rpt-section">
-        <h3>三、全家庭各成員保障對照總表（現有 ／ 建議，單位：萬元）</h3>
-        <table class="rpt-table">
-          <thead>
-            <tr><th>成員</th><th>年齡</th><th>年收</th><th>年保費</th><th>壽險</th><th>醫療實支</th><th>重疾癌症</th><th>失能長照</th></tr>
-          </thead>
-          <tbody>${memberSummaryRows}</tbody>
-        </table>
+        <h3>補強方案試算對比（調整前 vs 調整後）</h3>
+        <div class="rpt-kpi-row">
+          <div class="rpt-kpi"><small>保障健康評分</small><strong>${wi.beforeScore} → ${wi.afterScore} 分 (+${wi.scoreDiff})</strong></div>
+          <div class="rpt-kpi"><small>年繳保費變化</small><strong>+${fmtWan(wi.addedPremium, 1)} 萬／年</strong></div>
+          <div class="rpt-kpi"><small>保費佔年收比</small><strong>${wi.beforePremiumRatio.toFixed(1)}% → ${wi.afterPremiumRatio.toFixed(1)}%</strong></div>
+          <div class="rpt-kpi"><small>待補強項目數</small><strong>${wi.beforeGapCount} 項 → ${wi.afterGapCount} 項</strong></div>
+        </div>
+      </div>
+    `
+    : "";
+
+  const fullExtraSections = isFull
+    ? `
+      ${whatIfReportSection}
+      <div class="rpt-section">
+        <h3>三、全家庭各成員保障對照總表</h3>
+        <div class="rpt-table-wrap">
+          <table class="rpt-table">
+            <thead>
+              <tr><th>成員</th><th>年齡</th><th>年保費</th><th>壽險（現/建）</th><th>醫療實支／日額</th><th>重疾／癌症</th><th>意外／實支</th><th>失能（現/建）</th></tr>
+            </thead>
+            <tbody>${memberSummaryRows}</tbody>
+          </table>
+        </div>
       </div>
 
       <div class="rpt-section">
@@ -813,23 +1158,28 @@ function openReportPreview(mode = "full") {
 
       <div class="rpt-section">
         <h3>五、既有保單明細清單</h3>
-        <table class="rpt-table">
-          <thead>
-            <tr><th>被保險人</th><th>保單名稱</th><th>保險公司</th><th>分類</th><th>保額</th><th>年繳保費</th></tr>
-          </thead>
-          <tbody>${policyRows}</tbody>
-        </table>
+        <div class="rpt-table-wrap">
+          <table class="rpt-table">
+            <thead>
+              <tr><th>被保險人</th><th>保單名稱</th><th>保險公司</th><th>分類</th><th>保額／日額</th><th>年繳保費</th></tr>
+            </thead>
+            <tbody>${policyRows}</tbody>
+          </table>
+        </div>
       </div>
     `
     : `
+      ${whatIfReportSection}
       <div class="rpt-section">
         <h3>三、資產淨值與退休規劃摘要</h3>
-        <table class="rpt-table">
-          <tbody>
-            <tr><th>家庭總資產／總負債／淨值</th><td>${fmtWan(m.netWorth.totalAssets)} 萬 ／ ${fmtWan(m.netWorth.totalLiabilities)} 萬 ／ <strong>${fmtWan(m.netWorth.netWorth)} 萬</strong>（負債比 ${m.netWorth.debtRatio.toFixed(1)}%）</td></tr>
-            <tr><th>退休準備試算（目標 ${m.retirement.retireAge} 歲）</th><td>退休總需求 ${fmtWan(m.retirement.totalRetireNeed)} 萬，現有儲備預估 ${fmtWan(m.retirement.projectedExisting)} 萬，建議每月定期定額 <strong>${fmtWan(m.retirement.monthlySIP, 1)} 萬</strong></td></tr>
-          </tbody>
-        </table>
+        <div class="rpt-table-wrap">
+          <table class="rpt-table">
+            <tbody>
+              <tr><th>家庭總資產／總負債／淨值</th><td>${fmtWan(m.netWorth.totalAssets)} 萬 ／ ${fmtWan(m.netWorth.totalLiabilities)} 萬 ／ <strong>${fmtWan(m.netWorth.netWorth)} 萬</strong>（負債比 ${m.netWorth.debtRatio.toFixed(1)}%）</td></tr>
+              <tr><th>退休準備試算（目標 ${m.retirement.retireAge} 歲）</th><td>退休總需求 ${fmtWan(m.retirement.totalRetireNeed)} 萬，現有儲備預估 ${fmtWan(m.retirement.projectedExisting)} 萬，建議每月定期定額 <strong>${fmtWan(m.retirement.monthlySIP, 1)} 萬</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     `;
 
@@ -857,14 +1207,16 @@ function openReportPreview(mode = "full") {
     </div>
 
     <div class="rpt-section">
-      <h3>二、心意 × 現況雙層雷達與保障缺口（${escapeHtml(m.activeLabel)}）</h3>
-      <div style="display:grid; grid-template-columns: 265px 1fr; gap: 14px; align-items: center;">
+      <h3>二、心意 × 現況雙層雷達與 8 大保障缺口（${escapeHtml(m.activeLabel)}）</h3>
+      <div class="rpt-radar-grid">
         <div style="text-align:center;">${buildRadarSVG(m.radar, "dual", 260)}</div>
-        <div>
-          <table class="rpt-table" style="margin-bottom:8px;">
-            <thead><tr><th>保障項目</th><th>現有</th><th>建議</th><th>差額</th><th>判定</th></tr></thead>
-            <tbody>${gapRows}</tbody>
-          </table>
+        <div style="min-width:0;">
+          <div class="rpt-table-wrap" style="margin-bottom:8px;">
+            <table class="rpt-table">
+              <thead><tr><th>保障項目</th><th>現有</th><th>建議</th><th>差額</th><th>判定</th></tr></thead>
+              <tbody>${gapRows}</tbody>
+            </table>
+          </div>
           <div style="font-size:12px; color:#4e6359;">
             <strong>四象限優先排序：</strong>優先補強【${escapeHtml(priorityList)}】｜風險提醒【${escapeHtml(warnList)}】
           </div>
@@ -919,6 +1271,49 @@ function bindEvents() {
     });
   });
 
+  // What-If 模擬輸入框
+  Object.keys(state.whatIf).forEach((k) => {
+    const el = document.getElementById(`wi_${k}`);
+    if (!el) return;
+    el.addEventListener("input", () => {
+      state.whatIf[k] = num(el.value);
+      saveState();
+      renderComputed();
+    });
+  });
+
+  // 一鍵帶入目前缺口試算（並依台灣常見定期險參考費率推估新增年繳保費）
+  document.getElementById("autoFillWhatIfBtn").addEventListener("click", () => {
+    const m = computeAll(state);
+    const next = createEmptyWhatIf();
+    let estPrem = 0;
+
+    m.activeGaps.forEach((g) => {
+      next[g.key] = g.shortfall;
+      if (g.key === "life") estPrem += (g.shortfall / 100) * 0.25;
+      else if (g.key === "medical") estPrem += (g.shortfall / 10) * 0.45;
+      else if (g.key === "medical_daily") estPrem += (g.shortfall / 1000) * 0.28;
+      else if (g.key === "ci") estPrem += (g.shortfall / 100) * 0.65;
+      else if (g.key === "cancer") estPrem += (g.shortfall / 100) * 0.45;
+      else if (g.key === "accident") estPrem += (g.shortfall / 100) * 0.12;
+      else if (g.key === "accident_med") estPrem += (g.shortfall / 5) * 0.15;
+      else if (g.key === "disability") estPrem += (g.shortfall / 100) * 0.45;
+    });
+
+    next.addedPremium = round1(estPrem);
+    state.whatIf = next;
+    saveState();
+    hydrateStaticInputs();
+    renderComputed();
+  });
+
+  document.getElementById("clearWhatIfBtn").addEventListener("click", () => {
+    state.whatIf = createEmptyWhatIf();
+    saveState();
+    hydrateStaticInputs();
+    renderComputed();
+  });
+
   // 退休金試算參數
   Object.keys(state.retirement).forEach((k) => {
     const el = document.getElementById(`ret_${k}`);
@@ -939,13 +1334,11 @@ function bindEvents() {
     });
   });
 
-  // 區塊 01：心意問卷點擊切換
+  // 心意問卷點擊切換
   document.getElementById("intentQuestionsWrap").addEventListener("click", (e) => {
     const btn = e.target.closest(".choice-btn");
     if (!btn) return;
-    const qid = btn.dataset.qid;
-    const choice = btn.dataset.choice;
-    state.intent[qid] = choice;
+    state.intent[btn.dataset.qid] = btn.dataset.choice;
     btn.closest(".choice-group").querySelectorAll(".choice-btn").forEach((b) => {
       b.setAttribute("aria-pressed", b === btn ? "true" : "false");
     });
@@ -953,11 +1346,10 @@ function bindEvents() {
     renderComputed();
   });
 
-  // 區塊 02：成員新增／編輯／刪除
+  // 成員新增／編輯／刪除
   document.getElementById("addMemberBtn").addEventListener("click", () => {
-    const newId = `m_${Date.now()}`;
     state.members.push({
-      id: newId,
+      id: `m_${Date.now()}`,
       name: `新成員 ${state.members.length + 1}`,
       role: "child",
       age: 10,
@@ -991,7 +1383,6 @@ function bindEvents() {
     if (!removeId || state.members.length <= 1) return;
     state.members = state.members.filter((x) => x.id !== removeId);
     const fallbackId = state.members[0].id;
-    // 將原本屬於該成員的保單轉移至第一位成員，避免資料遺失
     state.policies.forEach((p) => { if (p.memberId === removeId) p.memberId = fallbackId; });
     if (state.ui.policyFilterMember === removeId) state.ui.policyFilterMember = "all";
     if (state.ui.analysisTargetMember === removeId) state.ui.analysisTargetMember = "all";
@@ -1002,7 +1393,7 @@ function bindEvents() {
     renderComputed();
   });
 
-  // 區塊 03：資產與負債新增／編輯／刪除
+  // 資產與負債
   document.getElementById("addAssetBtn").addEventListener("click", () => {
     state.assets.push({ id: `a_${Date.now()}`, name: "", category: "stocks", value: 50 });
     saveState();
@@ -1057,7 +1448,7 @@ function bindEvents() {
     renderComputed();
   });
 
-  // 區塊 04：保單成員篩選與保單增刪編輯
+  // 保單篩選與動態單位更新
   document.getElementById("policyFilterTabs").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-policy-filter]");
     if (!btn) return;
@@ -1077,7 +1468,7 @@ function bindEvents() {
       memberId: defaultMember,
       name: "",
       company: "",
-      category: "life",
+      category: "ci",
       coverage: 100,
       premium: 1.0,
       termType: "定期"
@@ -1098,6 +1489,14 @@ function bindEvents() {
     pol[field] = e.target.type === "number" ? num(e.target.value) : e.target.value;
     saveState();
     if (field === "memberId") renderMemberTabs();
+    if (field === "category") {
+      // 切換險種時即時更新保額欄位的中文標籤與單位步進值（例如醫療日額切為 元／日）
+      const meta = POLICY_CATEGORIES[pol.category] || POLICY_CATEGORIES.life;
+      const lbl = card.querySelector("[data-cov-label]");
+      const inp = card.querySelector('input[data-field="coverage"]');
+      if (lbl) lbl.textContent = meta.covLabel;
+      if (inp) inp.step = meta.step;
+    }
     renderComputed();
   });
 
@@ -1111,7 +1510,7 @@ function bindEvents() {
     renderComputed();
   });
 
-  // 區塊 05：切換健檢對象（全家庭 vs 單一成員）
+  // 切換健檢對象
   document.getElementById("analysisMemberTabs").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-analysis-target]");
     if (!btn) return;
@@ -1157,6 +1556,23 @@ function bindEvents() {
   document.getElementById("closeReportBtn").addEventListener("click", closeReportPreview);
   document.getElementById("doPrintBtn").addEventListener("click", () => window.print());
 
+  // LINE 直式 PNG 摘要圖視窗
+  ["sidebarPngBtn", "topPngBtn", "openPngCardBtn"].forEach((id) => {
+    document.getElementById(id).addEventListener("click", openLinePngModal);
+  });
+  document.getElementById("closeCardModalBtn").addEventListener("click", closeLinePngModal);
+  document.getElementById("closeCardModalBtn2").addEventListener("click", closeLinePngModal);
+  document.getElementById("cardModal").addEventListener("click", (e) => {
+    if (e.target.id === "cardModal") closeLinePngModal();
+  });
+  document.getElementById("downloadPngBtn").addEventListener("click", () => {
+    if (!latestPngDataUrl) return;
+    const link = document.createElement("a");
+    link.href = latestPngDataUrl;
+    link.download = `偉哥保單健檢摘要卡_${state.familyMeta.familyName || "客戶"}_${getTodayISO()}.png`;
+    link.click();
+  });
+
   // 下載／匯入 JSON 備份
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
@@ -1191,7 +1607,7 @@ function bindEvents() {
 
   // 重設資料
   document.getElementById("resetDataBtn").addEventListener("click", () => {
-    if (!confirm("確定要重設為 V2.0 三口之家範例資料嗎？")) return;
+    if (!confirm("確定要重設為 V3.0 三口之家範例資料嗎？")) return;
     state = createDefaultState();
     saveState();
     renderAll();
@@ -1208,6 +1624,6 @@ function renderAll() {
   renderComputed();
 }
 
-// 啟動 V2.0 應用程式
+// 啟動 V3.0 應用程式
 renderAll();
 bindEvents();

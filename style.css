@@ -784,21 +784,24 @@ p {
   z-index: 100;
   background: #dfe3e8;
   overflow-y: auto;
-  padding: 74px 20px 40px;
+  overflow-x: hidden;
+  padding: 0 20px 40px;
 }
 
 .report-toolbar {
-  position: fixed;
+  position: sticky;
   top: 0;
-  left: 0;
-  right: 0;
-  height: 58px;
+  z-index: 10;
+  margin: 0 -20px 20px;
+  min-height: 58px;
   background: var(--navy);
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 24px;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 24px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
 }
 
@@ -809,7 +812,12 @@ p {
 
 .report-toolbar-actions {
   display: flex;
-  gap: 10px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.report-toolbar-actions .btn {
+  white-space: nowrap;
 }
 
 .report-sheet {
@@ -821,6 +829,20 @@ p {
   border-radius: 6px;
   box-shadow: 0 12px 36px rgba(15, 29, 46, 0.18);
   color: var(--ink);
+  overflow-x: hidden;
+}
+
+.rpt-radar-grid {
+  display: grid;
+  grid-template-columns: 265px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+
+.rpt-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .rpt-head {
@@ -987,6 +1009,67 @@ p {
   }
 }
 
+@media screen and (max-width: 768px) {
+  .report-overlay {
+    padding: 0 10px 28px;
+  }
+
+  .report-toolbar {
+    margin: 0 -10px 14px;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .report-toolbar-title {
+    font-size: 14px;
+  }
+
+  .report-toolbar-actions .btn {
+    padding: 7px 11px;
+    font-size: 13px;
+  }
+
+  .report-sheet {
+    max-width: 100%;
+    min-height: auto;
+    padding: 18px 14px;
+    border-radius: 10px;
+  }
+
+  .rpt-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .rpt-title {
+    font-size: 18px;
+  }
+
+  .rpt-meta {
+    text-align: left;
+  }
+
+  .rpt-kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rpt-radar-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .rpt-table {
+    font-size: 12px;
+  }
+
+  .rpt-table th,
+  .rpt-table td {
+    padding: 6px 8px;
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 600px) {
   .form-grid,
   .policy-grid {
@@ -995,10 +1078,6 @@ p {
 
   .hero h2 {
     font-size: 21px;
-  }
-
-  .rpt-kpi-row {
-    grid-template-columns: repeat(2, 1fr);
   }
 }
 
@@ -1036,6 +1115,11 @@ p {
     max-width: none;
     min-height: auto;
     border-radius: 0;
+    overflow: visible !important;
+  }
+
+  .rpt-table-wrap {
+    overflow: visible !important;
   }
 }
 
@@ -1384,5 +1468,197 @@ p {
 
   .inline-row {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* =========================================================
+   V3.0 新增元件樣式：LINE 按鈕、What-If 模擬器、聯絡條與 PNG 預覽窗
+   ========================================================= */
+a.btn {
+  text-decoration: none;
+}
+
+.btn-line {
+  background: #06c755;
+  color: #fff;
+  border-color: #06c755;
+}
+
+.btn-line:hover {
+  background: #05ad4a;
+  border-color: #05ad4a;
+}
+
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.whatif-card {
+  background: linear-gradient(180deg, #fcfaf3 0%, #f7f4ea 100%);
+  border: 1px solid #dfd3b5;
+}
+
+.whatif-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.95fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.whatif-result {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.whatif-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.whatif-kpi {
+  background: var(--canvas);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+  text-align: center;
+}
+
+.whatif-kpi small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+
+.whatif-kpi strong {
+  font-size: 15px;
+  color: var(--navy);
+}
+
+.whatif-diff-badge {
+  display: inline-block;
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--good-bg);
+  color: var(--good-fg);
+}
+
+.whatif-diff-badge.neutral {
+  background: var(--surface-alt);
+  color: var(--muted);
+}
+
+.contact-cta-bar {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.contact-cta-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* LINE PNG 摘要圖預覽視窗 */
+.card-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: rgba(15, 31, 24, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.card-modal[hidden] {
+  display: none !important;
+}
+
+.card-modal-inner {
+  width: 100%;
+  max-width: 460px;
+  background: #fff;
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.28);
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.card-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.card-modal-tip {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+
+.card-modal-preview {
+  background: var(--canvas);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+.card-modal-preview img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(22, 56, 43, 0.14);
+}
+
+.card-modal-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.card-modal-actions .btn {
+  flex: 1;
+}
+
+@media (max-width: 980px) {
+  .whatif-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .form-grid-3,
+  .whatif-kpi-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media print {
+  .card-modal,
+  .contact-cta-bar {
+    display: none !important;
   }
 }
