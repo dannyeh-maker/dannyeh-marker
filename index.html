@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>偉哥的保單健檢工作室｜全家庭保單與理財健檢全景圖</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 左側固定導覽列（手機版自動折疊到上方） -->
+  <aside class="sidebar" aria-label="工作區導覽">
+    <div class="sidebar-brand">
+      <div class="brand-mark">偉哥</div>
+      <div>
+        <div class="brand-sub">專屬顧問 · 葉俊偉</div>
+        <div class="brand-title">偉哥保單健檢工作室</div>
+      </div>
+    </div>
+
+    <nav id="nav" class="nav-list">
+      <button type="button" class="nav-btn active" data-target="dashboard">
+        <span class="nav-num">00</span><span>總覽儀表板</span>
+      </button>
+      <button type="button" class="nav-btn" data-target="intent">
+        <span class="nav-num">01</span><span>需求心意探索</span>
+      </button>
+      <button type="button" class="nav-btn" data-target="profile">
+        <span class="nav-num">02</span><span>成員與收支規則</span>
+      </button>
+      <button type="button" class="nav-btn" data-target="networth">
+        <span class="nav-num">03</span><span>家庭資產負債</span>
+      </button>
+      <button type="button" class="nav-btn" data-target="coverage">
+        <span class="nav-num">04</span><span>成員保單盤點</span>
+      </button>
+      <button type="button" class="nav-btn" data-target="analysis">
+        <span class="nav-num">05</span><span>缺口與四象限</span>
+      </button>
+      <button type="button" class="nav-btn" data-target="retirement">
+        <span class="nav-num">06</span><span>退休金試算</span>
+      </button>
+      <button type="button" class="nav-btn" data-target="export">
+        <span class="nav-num">07</span><span>顧問結論與報表</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="save-badge" id="saveBadge">● 已自動儲存在本機</div>
+      <button type="button" class="btn btn-gold btn-full" id="sidebarPrintBtn">
+        預覽 A4 健檢報表
+      </button>
+    </div>
+  </aside>
+
+  <!-- 頂部黏性標題列 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-title-group">
+        <span class="eyebrow-tag">偉哥的保單健檢工作室｜專屬顧問：葉俊偉 · LINE：dannyeh0807</span>
+        <div class="title-row">
+          <h1>全家庭保單與理財健檢全景圖</h1>
+          <span class="version-pill">V2.0</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-outline" id="topExportBtn">下載備份</button>
+        <button type="button" class="btn btn-primary" id="topPrintBtn">列印／另存 PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 右側主要工作區 -->
+  <main class="workspace">
+    <!-- 區塊 00：總覽儀表板 -->
+    <section id="dashboard" class="panel">
+      <div class="hero">
+        <div class="hero-watermark" aria-hidden="true">◇</div>
+        <div class="hero-eyebrow">偉哥的保單健檢工作室 · 葉俊偉專屬決策工作台</div>
+        <h2>從心意探索、全家庭保單盤點，到資產淨值與退休規劃一次看清。</h2>
+        <p class="hero-sub">
+          支援多成員獨立健檢與自訂公式參數，結合 15 題需求心意問卷、雙層雷達圖、2×2 優先順序四象限與複利退休試算，一鍵產出專業 A4 客戶報告。
+        </p>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-gold" data-jump="intent">開始需求心意探索 →</button>
+          <button type="button" class="btn btn-hero-ghost" id="heroPrintBtn">預覽完整 A4 報表</button>
+        </div>
+      </div>
+
+      <!-- 5 張全家庭即時連動 KPI 卡片 -->
+      <div class="kpi-grid">
+        <div class="stat-card">
+          <div class="stat-label">家庭總年收／成員</div>
+          <div class="stat-value" id="kpiIncome">0 萬</div>
+          <div class="stat-note" id="kpiIncomeNote">共 0 位成員</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">家庭年繳總保費</div>
+          <div class="stat-value" id="kpiPremium">0 萬</div>
+          <div class="stat-note" id="kpiPremiumRatio">佔年收入 0%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">家庭淨資產</div>
+          <div class="stat-value" id="kpiNetWorth">0 萬</div>
+          <div class="stat-note" id="kpiDebtRatio">負債比 0%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">保障健康評分</div>
+          <div class="stat-value" id="kpiScore">0 / 100</div>
+          <div class="stat-note" id="kpiScoreNote">全家庭綜合分數</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">退休準備達成率</div>
+          <div class="stat-value" id="kpiRetire">0%</div>
+          <div class="stat-note" id="kpiRetireNote">每月需提撥 0 萬</div>
+        </div>
+      </div>
+
+      <div class="notice warn">
+        <strong>隱私與使用說明：</strong>本試算以新台幣「萬元」為單位，所有資料僅儲存在您本機瀏覽器（localStorage），絕不上傳任何伺服器。建議保障額度可於「02 成員與收支規則」展開自訂參數，依每位客戶實際需求彈性調整。
+      </div>
+    </section>
+
+    <!-- 區塊 01：需求與心意探索（15 題 5 維度） -->
+    <section id="intent" class="panel">
+      <div class="panel-header">
+        <div>
+          <span class="step-badge">01</span>
+          <h2>客戶需求與心意探索（15 題）</h2>
+        </div>
+        <span class="progress-pill" id="intentProgressPill">已作答 0 ／ 15 題</span>
+      </div>
+      <p class="panel-desc">請與客戶一起勾選在意程度，系統會將「心意重視度」與後續盤點出的「現況保障分數」做雙層雷達對比與四象限優先排序。</p>
+
+      <div class="intent-layout">
+        <div id="intentQuestionsWrap" class="intent-questions"></div>
+
+        <div class="sub-card sticky-card">
+          <h3>客戶心意雷達預覽</h3>
+          <div id="intentRadarWrap" class="chart-wrap"></div>
+          <div id="intentBarsWrap" class="score-bars"></div>
+          <button type="button" class="btn btn-primary btn-full" style="margin-top:14px;" data-jump="profile">
+            前往設定家庭成員與收支 →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 區塊 02：家庭成員、收支與自訂公式參數 -->
+    <section id="profile" class="panel">
+      <div class="panel-header">
+        <div>
+          <span class="step-badge">02</span>
+          <h2>家庭成員、收支與建議公式參數</h2>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn btn-primary" id="addMemberBtn">＋ 新增家庭成員</button>
+        </div>
+      </div>
+      <p class="panel-desc">建立全家庭成員（本人、配偶、子女、父母），系統會依角色與收入比例自動計算每個人專屬的建議保額（例如兒童依保險法第 107 條不套用房貸壽險）。</p>
+
+      <!-- 家庭共用現金流設定 -->
+      <div class="sub-card" style="margin-bottom: 16px;">
+        <h3>家庭共用收支與責任期（單位：萬元）</h3>
+        <div class="form-grid-4">
+          <label class="field">
+            <span>家庭／客戶名稱</span>
+            <input type="text" id="familyName" placeholder="例如：陳先生家庭" />
+          </label>
+          <label class="field">
+            <span>家庭每月必要生活費（萬）</span>
+            <input type="number" id="monthlyExpense" min="0" step="0.5" />
+          </label>
+          <label class="field">
+            <span>現有緊急預備金／活存（萬）</span>
+            <input type="number" id="emergencyFund" min="0" step="1" />
+          </label>
+          <label class="field">
+            <span>預計家庭責任年數（年）</span>
+            <input type="number" id="responsibilityYears" min="1" max="35" step="1" />
+          </label>
+        </div>
+      </div>
+
+      <!-- 動態成員卡片清單 -->
+      <div id="memberList" class="member-grid"></div>
+
+      <!-- 可展開的顧問自訂公式參數 -->
+      <details class="rules-details">
+        <summary>⚙ 調整建議保障公式參數（顧問自訂基準，修改後全站即時重算）</summary>
+        <div class="rules-body">
+          <div class="form-grid-4">
+            <label class="field">
+              <span>建議保費佔年收上限（%）</span>
+              <input type="number" id="rule_premiumCapPct" min="5" max="30" step="1" />
+            </label>
+            <label class="field">
+              <span>緊急預備金建議月數（月）</span>
+              <input type="number" id="rule_emergencyMonths" min="3" max="24" step="1" />
+            </label>
+            <label class="field">
+              <span>成人壽險最低年收倍數</span>
+              <input type="number" id="rule_lifeIncomeMult" min="2" max="20" step="1" />
+            </label>
+            <label class="field">
+              <span>每人醫療實支雜費建議（萬）</span>
+              <input type="number" id="rule_medicalTarget" min="10" max="100" step="5" />
+            </label>
+            <label class="field">
+              <span>成人重大傷病年收倍數</span>
+              <input type="number" id="rule_ciIncomeMult" min="1" max="5" step="0.5" />
+            </label>
+            <label class="field">
+              <span>成人意外險年收倍數</span>
+              <input type="number" id="rule_accidentIncomeMult" min="1" max="10" step="1" />
+            </label>
+            <label class="field">
+              <span>失能／長照一次金基準（萬）</span>
+              <input type="number" id="rule_disabilityTarget" min="50" max="600" step="50" />
+            </label>
+          </div>
+        </div>
+      </details>
+
+      <!-- 即時家庭基準小卡 -->
+      <div class="summary-strip" id="profileBenchmark"></div>
+    </section>
+
+    <!-- 區塊 03：家庭資產負債表 -->
+    <section id="networth" class="panel">
+      <div class="panel-header">
+        <div>
+          <span class="step-badge">03</span>
+          <h2>家庭資產負債表（淨值健檢）</h2>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn btn-primary" id="addAssetBtn">＋ 新增資產</button>
+          <button type="button" class="btn btn-outline" id="addLiabilityBtn">＋ 新增負債</button>
+        </div>
+      </div>
+      <p class="panel-desc">盤點現金、投資、不動產與貸款負債；此處的「總負債」會自動連動至經濟支柱的壽險責任額度試算。</p>
+
+      <div class="summary-strip" id="netWorthStrip" style="margin-top:0; margin-bottom:16px;"></div>
+
+      <div class="coverage-layout">
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div class="sub-card">
+            <h3>家庭資產清單（單位：萬元）</h3>
+            <div id="assetList" class="item-stack"></div>
+          </div>
+          <div class="sub-card">
+            <h3>家庭負債清單（單位：萬元）</h3>
+            <div id="liabilityList" class="item-stack"></div>
+          </div>
+        </div>
+
+        <div class="sub-card sticky-card">
+          <h3>家庭資產配置結構</h3>
+          <div id="assetDonutWrap" class="chart-wrap"></div>
+          <div id="assetLegend" class="legend-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 區塊 04：成員保單盤點 -->
+    <section id="coverage" class="panel">
+      <div class="panel-header">
+        <div>
+          <span class="step-badge">04</span>
+          <h2>成員保單盤點</h2>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn btn-primary" id="addPolicyBtn">＋ 新增保單項目</button>
+        </div>
+      </div>
+      <p class="panel-desc">每張保單可指定「被保險人」，點擊下方成員標籤即可快速篩選單一成員或檢視全家庭保費結構。</p>
+
+      <!-- 成員篩選膠囊列 -->
+      <div class="pill-tabs" id="policyFilterTabs"></div>
+
+      <div class="coverage-layout">
+        <div id="policyList" class="policy-list"></div>
+
+        <div class="sub-card sticky-card">
+          <h3 id="donutTitle">年繳保費結構分佈</h3>
+          <div id="donutChartWrap" class="chart-wrap"></div>
+          <div id="donutLegend" class="legend-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 區塊 05：保障缺口、雙層雷達與四象限建議 -->
+    <section id="analysis" class="panel">
+      <div class="panel-header">
+        <div>
+          <span class="step-badge">05</span>
+          <h2>保障缺口、雙層雷達與四象限優先順序</h2>
+        </div>
+      </div>
+      <p class="panel-desc">點選下方成員膠囊，立即切換「全家庭總覽」或「個別成員」的保障缺口對照、雙層雷達圖與四象限行動排序。</p>
+
+      <!-- 切換健檢對象膠囊列 -->
+      <div class="pill-tabs" id="analysisMemberTabs"></div>
+
+      <div class="grid-2">
+        <!-- 左側：雙層 SVG 雷達圖（現況 vs 心意） -->
+        <div class="sub-card">
+          <h3>雙層五維度雷達圖（現況 vs 客戶心意）</h3>
+          <div class="bar-legend" style="margin-bottom:4px;">
+            <span><i class="dot dot-navy"></i>目前現況分數（實線）</span>
+            <span><i class="dot dot-orange"></i>客戶心意重視度（虛線）</span>
+          </div>
+          <div id="radarChartWrap" class="chart-wrap"></div>
+          <div id="radarScoresList" class="score-bars"></div>
+        </div>
+
+        <!-- 右側：五大核心保障現有 vs 建議長條對比 -->
+        <div class="sub-card">
+          <h3 id="gapPanelTitle">五大核心保障：現有 vs 建議額度（萬元）</h3>
+          <div class="bar-legend">
+            <span><i class="dot dot-navy"></i>現有保額</span>
+            <span><i class="dot dot-gold"></i>建議保額</span>
+          </div>
+          <div id="gapBarsList" class="gap-list"></div>
+        </div>
+      </div>
+
+      <!-- 2×2 四象限優先規劃矩陣 -->
+      <div class="sub-card" style="margin-top:16px;">
+        <h3>心意 × 現況｜2×2 四象限優先順序建議</h3>
+        <p class="panel-desc" style="margin-bottom:12px;">以心意重視度 3.0 分與現況保障 3.5 分為分界，協助客戶一眼決定先補哪裡。</p>
+        <div id="quadrantGrid" class="quadrant-grid"></div>
+      </div>
+
+      <!-- 動態健檢結論卡片 -->
+      <div class="sub-card advice-card">
+        <h3>系統自動診斷與行動建議</h3>
+        <div id="autoAdviceList" class="advice-list"></div>
+      </div>
+    </section>
+
+    <!-- 區塊 06：退休金複利與缺口試算 -->
+    <section id="retirement" class="panel">
+      <div class="panel-header">
+        <div>
+          <span class="step-badge">06</span>
+          <h2>退休金缺口與定期定額試算</h2>
+        </div>
+        <p class="panel-desc">考量通貨膨脹與複利效果，試算退休時需要多少資產，以及從現在開始每月應提撥多少投資金額。</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-card">
+          <h3>退休假設參數</h3>
+          <div class="form-grid">
+            <label class="field">
+              <span>目前年齡（歲）</span>
+              <input type="number" id="ret_currentAge" min="20" max="80" step="1" />
+            </label>
+            <label class="field">
+              <span>預計退休年齡（歲）</span>
+              <input type="number" id="ret_retireAge" min="40" max="85" step="1" />
+            </label>
+            <label class="field">
+              <span>預期餘命（歲）</span>
+              <input type="number" id="ret_lifeExpectancy" min="65" max="105" step="1" />
+            </label>
+            <label class="field">
+              <span>退休每月理想生活費（現值／萬）</span>
+              <input type="number" id="ret_monthlyNeedToday" min="1" max="50" step="0.5" />
+            </label>
+            <label class="field">
+              <span>預估勞保／勞退月領（萬）</span>
+              <input type="number" id="ret_pensionMonthly" min="0" max="20" step="0.5" />
+            </label>
+            <label class="field">
+              <span>已累積退休投資資產（萬）</span>
+              <input type="number" id="ret_currentSavings" min="0" step="10" />
+            </label>
+            <label class="field">
+              <span>退休前預期年化報酬率（%）</span>
+              <input type="number" id="ret_annualReturnPct" min="0" max="15" step="0.5" />
+            </label>
+            <label class="field">
+              <span>預估年通貨膨脹率（%）</span>
+              <input type="number" id="ret_inflationPct" min="0" max="6" step="0.5" />
+            </label>
+          </div>
+        </div>
+
+        <div class="sub-card">
+          <h3>退休資產複利成長軌跡（萬元）</h3>
+          <div class="bar-legend" style="margin-bottom:6px;">
+            <span><i class="dot dot-navy"></i>加上建議每月投入（達標曲線）</span>
+            <span><i class="dot dot-gold"></i>僅靠現有資產複利成長</span>
+          </div>
+          <div id="retireChartWrap" class="chart-wrap"></div>
+          <div id="retireStatsGrid" class="retire-stats"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 區塊 07：顧問結論與報表匯出 -->
+    <section id="export" class="panel">
+      <div class="panel-header">
+        <div>
+          <span class="step-badge">07</span>
+          <h2>顧問結論、資料備份與 A4 報表輸出</h2>
+        </div>
+        <p class="panel-desc">支援「完整專業報表」與「客戶決策精簡摘要」兩種版本，可一鍵列印另存 PDF 或下載 JSON 備份檔。</p>
+      </div>
+
+      <div class="sub-card">
+        <div class="form-grid">
+          <label class="field">
+            <span>服務顧問姓名</span>
+            <input type="text" id="advisorName" placeholder="例如：葉俊偉" />
+          </label>
+          <label class="field">
+            <span>健檢日期</span>
+            <input type="date" id="reportDate" />
+          </label>
+          <label class="field field-full">
+            <span>顧問聯絡方式（會自動印在 A4 報表底部）</span>
+            <input type="text" id="advisorContact" placeholder="例如：電話 0933-399-256 ｜ LINE ID：dannyeh0807" />
+          </label>
+          <label class="field field-full">
+            <span>顧問專業建議與優先調整順序</span>
+            <textarea id="advisorNotes" rows="3"></textarea>
+          </label>
+          <label class="field field-full">
+            <span>客戶下一步待辦事項</span>
+            <textarea id="nextSteps" rows="2"></textarea>
+          </label>
+        </div>
+
+        <div class="action-bar">
+          <button type="button" class="btn btn-primary" id="openFullReportBtn">預覽完整專業報表（A4）</button>
+          <button type="button" class="btn btn-gold" id="openBriefReportBtn">預覽客戶決策摘要（精簡版）</button>
+          <button type="button" class="btn btn-outline" id="downloadJsonBtn">下載備份檔（JSON）</button>
+          <label class="btn btn-outline file-btn">
+            匯入備份檔（JSON）
+            <input type="file" id="importJsonInput" accept=".json" hidden />
+          </label>
+          <button type="button" class="btn btn-danger-ghost" id="resetDataBtn">重設為範例資料</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      偉哥的保單健檢工作室 · 專屬顧問 葉俊偉 · 電話：0933-399-256 · LINE ID：dannyeh0807 · 資料僅存於本機瀏覽器
+    </footer>
+  </main>
+
+  <!-- A4 列印報表預覽覆蓋層 -->
+  <div id="printReport" class="report-overlay" hidden>
+    <div class="report-toolbar no-print">
+      <div class="report-toolbar-title" id="reportToolbarTitle">A4 客戶健檢報告預覽</div>
+      <div class="report-toolbar-actions">
+        <button type="button" class="btn btn-primary" id="doPrintBtn">列印／另存 PDF</button>
+        <button type="button" class="btn btn-outline" id="closeReportBtn">關閉預覽</button>
+      </div>
+    </div>
+    <article class="report-sheet" id="reportSheet"></article>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
