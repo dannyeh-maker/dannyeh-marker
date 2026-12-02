@@ -1608,7 +1608,13 @@ a.btn {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   margin-bottom: 8px;
+}
+
+.card-modal-head .btn {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .card-modal-tip {
@@ -1660,5 +1666,49 @@ a.btn {
   .card-modal,
   .contact-cta-bar {
     display: none !important;
+  }
+}
+
+/* LINE 內建瀏覽器頂部跳轉提示條與手機版按鈕細節優化 */
+.line-browser-banner {
+  background: #102a20;
+  color: #f4eee0;
+  padding: 10px 14px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  border-bottom: 2px solid var(--gold);
+}
+
+.line-browser-banner[hidden] {
+  display: none !important;
+}
+
+.card-modal-actions .btn {
+  white-space: nowrap;
+  font-size: 13px;
+  padding: 10px 12px;
+}
+
+@media (max-width: 600px) {
+  .topbar-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .topbar-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .topbar-actions .btn {
+    padding: 8px 6px;
+    font-size: 12px;
+    white-space: nowrap;
   }
 }

@@ -6,6 +6,25 @@
 
 let state = loadState();
 let latestPngDataUrl = "";
+let latestPngBlob = null;
+
+function isLineInAppBrowser() {
+  return /Line\//i.test(navigator.userAgent || "");
+}
+
+function isIOSDevice() {
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+}
+
+function openInExternalBrowser() {
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set("openExternalBrowser", "1");
+    window.location.href = url.toString();
+  } catch {
+    window.location.href = "https://dannyeh-wealth.vercel.app/?openExternalBrowser=1";
+  }
+}
 
 function escapeHtml(str) {
   return String(str ?? "")
@@ -1038,7 +1057,30 @@ function openLinePngModal() {
   ctx.fillText(a.advisorContact || "電話：0933-399-256 ｜ LINE ID：dannyeh0807", 76, 1454);
 
   latestPngDataUrl = canvas.toDataURL("image/png");
+  latestPngBlob = null;
+  if (canvas.toBlob) {
+    canvas.toBlob((blob) => { latestPngBlob = blob; }, "image/png");
+  }
   document.getElementById("pngCardPreviewImg").src = latestPngDataUrl;
+
+  const inLine = isLineInAppBrowser();
+  const tipEl = document.getElementById("cardModalTip");
+  const extBtn = document.getElementById("modalOpenExternalBtn");
+  const dlBtn = document.getElementById("downloadPngBtn");
+  if (inLine) {
+    if (tipEl) {
+      tipEl.innerHTML = "<strong>LINE 內建瀏覽器提示：</strong>LINE 系統限制直接下載檔案。請點「<strong>用外部瀏覽器下載 ↗</strong>」切至 Chrome／Safari 一鍵存圖，或直接對下方圖片<strong>截圖／長按儲存</strong>。";
+    }
+    if (extBtn) extBtn.hidden = false;
+    if (dlBtn) dlBtn.textContent = "分享圖片";
+  } else {
+    if (tipEl) {
+      tipEl.innerHTML = "點下方按鈕可直接下載 PNG；使用手機瀏覽時，也可直接<strong>長按下方圖片儲存相簿</strong>並傳送至 LINE 聊天室。";
+    }
+    if (extBtn) extBtn.hidden = true;
+    if (dlBtn) dlBtn.textContent = "下載／分享 PNG";
+  }
+
   document.getElementById("cardModal").hidden = false;
   document.body.style.overflow = "hidden";
 }
@@ -1556,6 +1598,14 @@ function bindEvents() {
   document.getElementById("closeReportBtn").addEventListener("click", closeReportPreview);
   document.getElementById("doPrintBtn").addEventListener("click", () => window.print());
 
+  // LINE 內建瀏覽器自動偵測與一鍵跳外部瀏覽器
+  if (isLineInAppBrowser()) {
+    const banner = document.getElementById("lineBrowserBanner");
+    if (banner) banner.hidden = false;
+  }
+  document.getElementById("openExternalBtn")?.addEventListener("click", openInExternalBrowser);
+  document.getElementById("modalOpenExternalBtn")?.addEventListener("click", openInExternalBrowser);
+
   // LINE 直式 PNG 摘要圖視窗
   ["sidebarPngBtn", "topPngBtn", "openPngCardBtn"].forEach((id) => {
     document.getElementById(id).addEventListener("click", openLinePngModal);
@@ -1565,16 +1615,48 @@ function bindEvents() {
   document.getElementById("cardModal").addEventListener("click", (e) => {
     if (e.target.id === "cardModal") closeLinePngModal();
   });
-  document.getElementById("downloadPngBtn").addEventListener("click", () => {
+  document.getElementById("downloadPngBtn").addEventListener("click", async () => {
     if (!latestPngDataUrl) return;
+    const filename = `偉哥保單健檢摘要卡_${state.familyMeta.familyName || "客戶"}_${getTodayISO()}.png`;
+
+    // 優先在 LINE 內建瀏覽器或 iOS 上嘗試呼叫系統原生「分享／儲存圖片」選單
+    if ((isLineInAppBrowser() || isIOSDevice()) && navigator.share && latestPngBlob) {
+      try {
+        const file = new File([latestPngBlob], filename, { type: "image/png" });
+        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: "偉哥的保單健檢工作室｜健檢摘要卡"
+          });
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+
+    // LINE 內建瀏覽器會封鎖 <a download>，改引導一鍵切換至 Chrome／Safari
+    if (isLineInAppBrowser()) {
+      if (confirm("LINE 內建瀏覽器不支援直接下載檔案。\n\n要立即切換用 Chrome／Safari 開啟來下載高解析圖片嗎？（您的資料會自動保留）")) {
+        openInExternalBrowser();
+      }
+      return;
+    }
+
     const link = document.createElement("a");
     link.href = latestPngDataUrl;
-    link.download = `偉哥保單健檢摘要卡_${state.familyMeta.familyName || "客戶"}_${getTodayISO()}.png`;
+    link.download = filename;
     link.click();
   });
 
   // 下載／匯入 JSON 備份
   const exportJson = () => {
+    if (isLineInAppBrowser()) {
+      if (confirm("LINE 內建瀏覽器不支援下載檔案。\n\n要立即切換用 Chrome／Safari 開啟來下載備份檔嗎？")) {
+        openInExternalBrowser();
+      }
+      return;
+    }
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

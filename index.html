@@ -18,6 +18,12 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- LINE 內建瀏覽器專屬提示條（僅在 LINE App 內開啟時自動顯示） -->
+  <div id="lineBrowserBanner" class="line-browser-banner no-print" hidden>
+    <span>偵測到您使用 LINE 內建瀏覽器（無法直接下載圖片／PDF）</span>
+    <button type="button" class="btn btn-gold btn-sm" id="openExternalBtn">用 Chrome／Safari 開啟 ↗</button>
+  </div>
+
   <!-- 左側固定導覽列（手機版自動折疊到上方） -->
   <aside class="sidebar" aria-label="工作區導覽">
     <div class="sidebar-brand">
@@ -569,12 +575,13 @@
         <strong>LINE 健檢摘要卡預覽（直式 PNG）</strong>
         <button type="button" class="btn btn-outline btn-sm" id="closeCardModalBtn">關閉</button>
       </div>
-      <p class="card-modal-tip">點下方按鈕可直接下載 PNG；使用手機瀏覽時，也可直接<strong>長按下方圖片儲存相簿</strong>並傳送至 LINE 聊天室。</p>
+      <p class="card-modal-tip" id="cardModalTip">點下方按鈕可直接下載 PNG；使用手機瀏覽時，也可直接<strong>長按下方圖片儲存相簿</strong>並傳送至 LINE 聊天室。</p>
       <div class="card-modal-preview">
         <img id="pngCardPreviewImg" alt="LINE 保單健檢摘要卡" />
       </div>
       <div class="card-modal-actions">
-        <button type="button" class="btn btn-line" id="downloadPngBtn">下載高解析 PNG 圖檔</button>
+        <button type="button" class="btn btn-line" id="downloadPngBtn">下載／分享 PNG</button>
+        <button type="button" class="btn btn-gold" id="modalOpenExternalBtn" hidden>用外部瀏覽器下載 ↗</button>
         <button type="button" class="btn btn-outline" id="closeCardModalBtn2">返回工作台</button>
       </div>
     </div>
